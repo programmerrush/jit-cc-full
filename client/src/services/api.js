@@ -7,6 +7,23 @@ const base = import.meta.env.PROD
 
 export const API = axios.create({ baseURL: base });
 
+API.interceptors.request.use((config) => {
+  if (typeof window !== "undefined") {
+    try {
+      const raw = window.localStorage.getItem("esm-compiler-session");
+      if (raw) {
+        const { token } = JSON.parse(raw);
+        if (token) {
+          config.headers.Authorization = `Bearer ${token}`;
+        }
+      }
+    } catch {
+      // ignore malformed session data
+    }
+  }
+  return config;
+});
+
 // Existing execute function
 export async function executeCode({ language_id, source_code, stdin }) {
   const res = await API.post("/api/execute", {
@@ -19,6 +36,130 @@ export async function executeCode({ language_id, source_code, stdin }) {
 
 // AI function with improved response for GitHub Copilot-like behavior
 export async function getAISuggestions(prompt) {
+  try {
+    const res = await API.post("/api/ai-suggestions", { code: prompt });
+    return res.data;
+  } catch (err) {
+    // Normalize axios cancelation / error objects so caller gets a clear Error
+    if (err && err.__CANCEL__) {
+      throw { type: 'cancelation', msg: err.message || 'request canceled' };
+    }
+    // Re-throw a simple Error where possible
+    const message = err?.response?.data?.error || err.message || JSON.stringify(err);
+    throw new Error(message);
+  }
+}
+
+// Explain an error or compile output using the AI endpoint. The server expects
+// { code: prompt } and returns { suggestions: string }.
+export async function explainError({ language, stderr, compile_output, context }) {
+  const promptParts = [];
+  if (language) promptParts.push(`Language: ${language}`);
+  if (stderr) promptParts.push(`Stderr:\n${stderr}`);
+  if (compile_output) promptParts.push(`Compile Output:\n${compile_output}`);
+  if (context) promptParts.push(`Context:\n${context}`);
+  const prompt = promptParts.join("\n\n");
   const res = await API.post("/api/ai-suggestions", { code: prompt });
+  return res.data;
+}
+
+export async function loginWithEmail({ email, password }) {
+  const res = await API.post("/api/auth/login", { email, password });
+  return res.data;
+}
+
+export async function signupWithEmail({ name, email, password }) {
+  const res = await API.post("/api/auth/signup", { name, email, password });
+  return res.data;
+}
+
+export async function fetchLeaderboard(limit = 20) {
+  const res = await API.get(`/api/leaderboard?limit=${encodeURIComponent(limit)}`);
+  return res.data;
+}
+
+export async function getSettings() {
+  const res = await API.get('/api/settings');
+  return res.data;
+}
+
+export async function setProjectRoot(rootPath) {
+  const res = await API.post('/api/settings/root', { rootPath });
+  return res.data;
+}
+
+export async function submitScore(score) {
+  const res = await API.post(`/api/leaderboard`, { score });
+  return res.data;
+}
+
+export async function getProjectStructure() {
+  const res = await API.get("/api/project-structure");
+  return res.data;
+}
+
+export async function readFile(filePath) {
+  const res = await API.post("/api/read-file", { filePath });
+  return res.data;
+}
+
+export async function saveFile(filePath, content) {
+  const res = await API.put("/api/save-file", { filePath, content });
+  return res.data;
+}
+
+export async function deleteFile(filePath) {
+  const encode = (s) => {
+    // Browser-safe base64 encoding (handles UTF-8)
+    if (typeof window !== "undefined" && typeof window.btoa === "function") {
+      return window.btoa(unescape(encodeURIComponent(s)));
+    }
+    if (typeof Buffer !== "undefined") {
+      return Buffer.from(s).toString("base64");
+    }
+    throw new Error("No base64 encoder available");
+  };
+  const encodedPath = encode(filePath);
+  const res = await API.delete(`/api/files/${encodeURIComponent(encodedPath)}`);
+  return res.data;
+}
+
+export async function renameFile(oldPath, newName) {
+  const encode = (s) => {
+    if (typeof window !== "undefined" && typeof window.btoa === "function") {
+      return window.btoa(unescape(encodeURIComponent(s)));
+    }
+    if (typeof Buffer !== "undefined") {
+      return Buffer.from(s).toString("base64");
+    }
+    throw new Error("No base64 encoder available");
+  };
+  const encodedPath = encode(oldPath);
+  const res = await API.put(`/api/files/rename/${encodeURIComponent(encodedPath)}`, { newName });
+  return res.data;
+}
+
+export async function createFile(filePath, content = "") {
+  const res = await API.post("/api/files/create", { filePath, content });
+  return res.data;
+}
+
+export async function createFolder(folderPath) {
+  const res = await API.post(`/api/folders/create`, { folderPath });
+  return res.data;
+}
+
+export async function execCommand({ command, cwd, input, timeoutMs } = {}) {
+  const res = await API.post(`/api/exec`, { command, cwd, input, timeoutMs });
+  return res.data;
+}
+
+export async function resolveDependencies({ language = 'auto', source = '', scanProject = false, dryRun = true, action = 'detect' } = {}) {
+  const res = await API.post('/api/resolve-dependencies', { language, source, scanProject, dryRun, action });
+  return res.data;
+}
+
+export async function searchFiles(query, maxResults = 50) {
+  const res = await API.post("/api/search", { query, maxResults });
   return res.data;
 }
