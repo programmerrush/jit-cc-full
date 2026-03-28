@@ -1,0 +1,39 @@
+[
+  {
+    "id": "lb-1760470796997",
+    "userId": "u-1760470740997",
+    "name": "Ritik sawarkar",
+    "score": 23,
+    "createdAt": "2025-10-14T19:39:56.997Z"
+  },
+  {
+    "id": "lb-1760789823727",
+    "userId": "u-1760504796861",
+    "name": "Ritik sawarkar",
+    "score": 10,
+    "createdAt": "2025-10-18T12:17:03.727Z"
+  },
+  {
+    "id": "lb-1773367026834",
+    "userId": "u-1773366054472",
+    "name": "Ritik Sawarkar",
+    "score": 2,
+    "createdAt": "2026-03-13T01:57:06.834Z"
+  },
+  {
+    "id": "lb-1773676862733",
+    "userId": "69b823e38308dbf4ee4506db",
+    "name": "Ritik",
+    "score": 8,
+    "createdAt": "2026-03-16T16:01:02.733Z",
+    "updatedAt": "2026-03-28T12:57:48.379Z"
+  },
+  {
+    "id": "lb-1774638905146",
+    "userId": "69c662b947ab64d7512ad147",
+    "name": "jit admin",
+    "score": 52,
+    "createdAt": "2026-03-27T19:15:05.146Z",
+    "updatedAt": "2026-03-27T19:15:05.146Z"
+  }
+]
